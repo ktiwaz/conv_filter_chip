@@ -2,9 +2,9 @@
 set part xc7z020clg400-1
 
 # Build roles: tester (JTAG-AXI testbench, internal DUT + link) and dut (DUT board)
-set roles {tester dut iolab}
-array set role_top {tester testbench dut dut_board iolab iolab}
-array set role_ips {tester {clk_wiz_0 clk_wiz_1 ila_0 jtag_axi_0} dut {ila_dut} iolab {jtag_axi_0}}
+set roles {tester dut iolab pintest}
+array set role_top {tester testbench dut dut_board iolab iolab pintest pintest}
+array set role_ips {tester {clk_wiz_0 clk_wiz_1 ila_0 jtag_axi_0} dut {ila_dut} iolab {jtag_axi_0} pintest {jtag_axi_0}}
 set ip_names {clk_wiz_0 clk_wiz_1 ila_0 jtag_axi_0 ila_dut}
 
 # Digilent HDMI TMDS sources (third_party/fetch_digilent.sh), compiled into

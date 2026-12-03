@@ -3,6 +3,7 @@
 # (IP must be generated first: tcl/gen_ip.tcl)
 #   tester: testbench.v -> build/tester/testbench.{bit,ltx}
 #   dut:    dut_board.v -> build/dut/dut_board.{bit,ltx}
+#   pintest: pintest.v  -> build/pintest/pintest.{bit,ltx} (cable check)
 
 set root [file normalize [file dirname [info script]]/..]
 source $root/tcl/common.tcl
@@ -51,6 +52,8 @@ if {$role eq "tester"} {
 }
 if {$role eq "iolab"} {
     iolab_constraints $wiring $iolab_div($mhz)
+} elseif {$role eq "pintest"} {
+    pintest_constraints
 } else {
     link_constraints $role
 }

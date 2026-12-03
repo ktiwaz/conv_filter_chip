@@ -136,3 +136,72 @@ proc link_pinout {} {
     puts "Wire each RPi header pin to the same pin number on the other board."
     puts "Do NOT connect pins 1, 2, 4, 17 (3V3/5V)."
 }
+
+# Cable check (role "pintest", tcl/pintest_access.tcl): link_io[i] is the i-th
+# entry of $link_pins. Every pin is a JTAG-controlled GPIO that idles hi-Z with
+# a pull-down; weak, slow drivers limit the current into a shorted wire.
+proc pintest_constraints {} {
+    global link_pins
+    set i 0
+    foreach {sig gpio hdr pkg dir} $link_pins {
+        set port [get_ports "link_io\[$i\]"]
+        set_property PACKAGE_PIN $pkg $port
+        set_property IOSTANDARD LVCMOS33 $port
+        set_property DRIVE 4 $port
+        set_property SLEW SLOW $port
+        set_property PULLDOWN true $port
+        incr i
+    }
+    set_false_path -to   [get_ports {link_io[*]}]
+    set_false_path -from [get_ports {link_io[*]}]
+}
+
+# Where each signal should arrive at the far end of the cable (the chip PCB),
+# for the guided multimeter walk (pt_walk). The default is the same header pin
+# number; set cable_far_end(<signal>) here if the cable remaps a pin.
+array set cable_far_end {}
+proc cable_far_end {sig hdr} {
+    global cable_far_end
+    if {[info exists cable_far_end($sig)]} { return $cable_far_end($sig) }
+    return "PCB header pin $hdr"
+}
+
+# Probing order for the walk and the printed table (must list every link signal once)
+set cable_walk_order {
+    chip_datain[0] chip_datain[1] chip_datain[2] chip_datain[3]
+    chip_datain[4] chip_datain[5] chip_datain[6] chip_datain[7]
+    chip_dataout[0] chip_dataout[1] chip_dataout[2] chip_dataout[3]
+    chip_dataout[4] chip_dataout[5] chip_dataout[6] chip_dataout[7]
+    chip_pixel_valid chip_normalization_valid chip_kernel_valid
+    chip_reset_n chip_clk chip_test_mode
+    chip_status[1] chip_status[0] chip_output_valid
+}
+
+# Header pins of the link signals, in cable_walk_order
+proc cable_walk_pins {} {
+    global link_pins cable_walk_order
+    array set hdr_of {}
+    foreach {sig gpio hdr pkg dir} $link_pins { set hdr_of($sig) $hdr }
+    if {[lsort $cable_walk_order] ne [lsort [array names hdr_of]]} {
+        error "cable_walk_order must list every signal in link_pins exactly once"
+    }
+    set pins {}
+    foreach sig $cable_walk_order { lappend pins [list $sig $hdr_of($sig)] }
+    return $pins
+}
+
+# Printable cable check table (make cable-table)
+proc cable_table {} {
+    global link_gnd_pins
+    puts [format "%-26s %-9s %-22s %-10s %s" "signal" "PYNQ pin" "far end" "expect" "result"]
+    foreach r [cable_walk_pins] {
+        lassign $r sig hdr
+        puts [format "%-26s %-9s %-22s %-10s %s" $sig $hdr [cable_far_end $sig $hdr] "3.3 V" "____"]
+    }
+    foreach hdr $link_gnd_pins {
+        puts [format "%-26s %-9s %-22s %-10s %s" GND $hdr [cable_far_end GND$hdr $hdr] "0 ohm" "____"]
+    }
+    foreach hdr {1 2 4 17} {
+        puts [format "%-26s %-9s %-22s %-10s %s" "3V3/5V (must be open)" $hdr [cable_far_end PWR$hdr $hdr] "open" "____"]
+    }
+}

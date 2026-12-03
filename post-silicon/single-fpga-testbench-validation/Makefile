@@ -20,6 +20,13 @@
 #   make iolab-pinout  wiring table for IOLAB_WIRING
 #   make sim-iolab     xsim of the sweep engine with modelled wire delays
 #   make hw-iolab      Vivado Tcl shell with tcl/iolab_access.tcl loaded
+#
+# Cable check (tester board + custom cable to the chip PCB, multimeter; see
+# tcl/pintest_access.tcl; chip PCB unpowered, chip removed):
+#   make bit-pintest      every link pin as a JTAG-controlled GPIO
+#   make program-pintest  program the tester_serial board
+#   make hw-pintest       Vivado Tcl shell with tcl/pintest_access.tcl (pt_walk, pt_shorts, ...)
+#   make cable-table      printable check table (far-end labels: cable_far_end in tcl/link_pins.tcl)
 #   make clean        remove build/ (make distclean also removes ip/)
 #
 # Vivado runs inside the "vivado" distrobox by default. Inside the container
@@ -57,6 +64,11 @@ IOLAB_SRC    := iolab.v iolab_board.v rtl/iolab_core.v rtl/axi4_slave_native.v r
                 tcl/iolab_pins.tcl tcl/build.tcl tcl/common.tcl testbench.xdc
 
 .PHONY: bit-iolab program-iolab iolab-pinout sim-iolab hw-iolab
+.PHONY: bit-pintest program-pintest hw-pintest cable-table
+
+BIT_PINTEST := $(BUILD)/pintest/pintest.bit
+PINTEST_SRC := pintest.v rtl/pintest_core.v rtl/axi4_slave_native.v \
+               tcl/link_pins.tcl tcl/build.tcl tcl/common.tcl testbench.xdc
 .PHONY: all fetch-ip ip bit pinout-pdf bit-dut sim program program-dut program-all list-boards pinout hw clean distclean
 
 all: bit
@@ -125,6 +137,23 @@ sim-iolab:
 hw-iolab:
 	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
 		vivado -mode tcl -notrace -nojournal -log $(BUILD)/hw_iolab.log -source $(ROOT)/tcl/iolab_access.tcl -tclargs connect'
+
+bit-pintest: $(BIT_PINTEST)
+$(BIT_PINTEST): $(IP_STAMP) $(PINTEST_SRC)
+	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
+		vivado -mode batch -nojournal -log $(BUILD)/build_pintest.log -source $(ROOT)/tcl/build.tcl -tclargs pintest'
+	@grep -h '^TIMING\|^IOB' $(BUILD)/build_pintest.log
+
+program-pintest: $(BIT_PINTEST)
+	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
+		vivado -mode batch -nojournal -log $(BUILD)/program_pintest.log -source $(ROOT)/tcl/program.tcl -tclargs pintest'
+
+hw-pintest:
+	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
+		vivado -mode tcl -notrace -nojournal -log $(BUILD)/hw_pintest.log -source $(ROOT)/tcl/pintest_access.tcl -tclargs connect'
+
+cable-table:
+	@echo 'source tcl/link_pins.tcl; cable_table' | tclsh
 
 pinout-pdf: docs/two_fpga_pinout.pdf
 docs/two_fpga_pinout.pdf: tcl/link_pins.tcl scripts/gen_pinout_pdf.py
