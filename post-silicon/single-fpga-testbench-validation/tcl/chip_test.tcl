@@ -4,6 +4,8 @@
 #
 #   make chip-test [CHIP_HALF=3] [CHIP_SAMPLE=S] [CHIP_GROUP=5x5] [CHIP_LA=1] [CHIP_TESTS=emboss,identity]
 #   vivado -mode batch -source tcl/chip_test.tcl -tclargs ?-half H? ?-sample S? ?-group G? ?-la 0|1? ?-la_mhz M? ?-tests a,b?
+# CHIP_VALID_HIZ=1: valids Hi-Z when low (finds valid lines bridged together:
+# the DUT then sees two valids at once and reports ERROR).
 # Analyzer sample rate (CHIP_LA_MHZ, default 24): use 12 behind a busy USB hub,
 # where 24 MS/s streaming stops after a few packets
 #
@@ -97,6 +99,7 @@ proc chip_test {args} {
     set group 5x5
     set la 1
     set tests {}
+    set vhiz 0
     foreach {k v} $args {
         switch -- $k {
             -half   { set half $v }
@@ -105,7 +108,8 @@ proc chip_test {args} {
             -la     { set la $v }
             -tests  { set tests [split $v ,] }
             -la_mhz { set ct::la_rate [expr {int($v * 1000000)}] }
-            default { error "usage: chip_test ?-half H? ?-sample S? ?-group G? ?-la 0|1? ?-la_mhz M? ?-tests a,b,...?" }
+            -valid_hiz { set vhiz $v }
+            default { error "usage: chip_test ?-half H? ?-sample S? ?-group G? ?-la 0|1? ?-la_mhz M? ?-valid_hiz 0|1? ?-tests a,b,...?" }
         }
     }
 
@@ -116,7 +120,7 @@ proc chip_test {args} {
     file mkdir $out
 
     jtb_live off
-    jtb_config -ext 1 -pattern 0
+    jtb_config -ext 1 -pattern 0 -valid_hiz $vhiz
     if {$sample eq ""} { jtb_link -half $half } else { jtb_link -half $half -sample $sample }
     set link [jtb::read1 $jtb::LINK]
     set mhz [expr {25.0 / $half}]
@@ -142,6 +146,7 @@ proc chip_test {args} {
     puts $sum [format "Chip test %s: link %.2f MHz (H=%d), sample S=%d (%d ns), logic analyzer %s" \
         [clock format [clock seconds]] $mhz $half $s [expr {$s * 20}] \
         [expr {$la ? "on ([expr {$ct::la_rate / 1000000}] MS/s)" : "off"}]]
+    if {$vhiz} { puts $sum "valid_hiz: kernel/normalization/pixel_valid Hi-Z (pull-down) when low" }
 
     set pass 0
     foreach t $tests {

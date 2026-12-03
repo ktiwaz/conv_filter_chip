@@ -22,6 +22,7 @@
 #                                   bypass=1 captures the raw pixel stream (no DUT)
 #                                   pattern=1 shows the HDMI test pattern
 #                                   ext=1 uses the DUT board over the RPi-header link
+#                                   (also ?-valid_hiz 0|1?: link valids Hi-Z when low)
 #   jtb_link ?-half H? ?-sample S?  link clock 25/H MHz; sample DUT outputs S fabric
 #                                   cycles (20 ns) after the link rising edge
 #                                   (-half alone also resets S to the measured
@@ -249,7 +250,8 @@ proc jtb_config {args} {
             -test_mode { set cfg [expr {($cfg & ~2) | ($val ? 2 : 0)}] }
             -ext       { set cfg [expr {($cfg & ~4) | ($val ? 4 : 0)}] }
             -pattern   { set cfg [expr {($cfg & ~8) | ($val ? 8 : 0)}] }
-            default    { error "usage: jtb_config ?-bypass 0|1? ?-test_mode 0|1? ?-ext 0|1? ?-pattern 0|1?" }
+            -valid_hiz { set cfg [expr {($cfg & ~0x20) | ($val ? 0x20 : 0)}] }
+            default    { error "usage: jtb_config ?-bypass 0|1? ?-test_mode 0|1? ?-ext 0|1? ?-pattern 0|1? ?-valid_hiz 0|1?" }
         }
     }
     jtb::write $jtb::CONFIG [list $cfg]

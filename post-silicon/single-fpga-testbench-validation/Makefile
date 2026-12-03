@@ -33,7 +33,8 @@
 #                         (default 3 = 8.33 MHz), with an fx2 logic analyzer capture per
 #                         run if one is plugged in (CHIP_LA=0 to skip). Optional:
 #                         CHIP_SAMPLE=S (sample phase), CHIP_TESTS=emboss,identity,
-#                         CHIP_LA_MHZ=12 (analyzer rate, if 24 MS/s drops out on a hub)
+#                         CHIP_LA_MHZ=12 (analyzer rate, if 24 MS/s drops out on a hub),
+#                         CHIP_VALID_HIZ=1 (valids Hi-Z when low: bridged-valid check)
 #                         Results: build/chip_test/<timestamp>/ (see tcl/chip_test.tcl)
 #   make clean        remove build/ (make distclean also removes ip/)
 #
@@ -78,6 +79,7 @@ CHIP_HALF  ?= 3
 CHIP_GROUP ?= 5x5
 CHIP_LA    ?= 1
 CHIP_LA_MHZ ?= 24
+CHIP_VALID_HIZ ?= 0
 CHIP_SAMPLE ?=
 CHIP_TESTS ?=
 
@@ -173,7 +175,7 @@ cable-table:
 chip-test:
 	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
 		vivado -mode batch -notrace -nojournal -log $(BUILD)/chip_test.log -source $(ROOT)/tcl/chip_test.tcl \
-		-tclargs run -half $(CHIP_HALF) -group $(CHIP_GROUP) -la $(CHIP_LA) -la_mhz $(CHIP_LA_MHZ) \
+		-tclargs run -half $(CHIP_HALF) -group $(CHIP_GROUP) -la $(CHIP_LA) -la_mhz $(CHIP_LA_MHZ) -valid_hiz $(CHIP_VALID_HIZ) \
 		$(if $(CHIP_SAMPLE),-sample $(CHIP_SAMPLE)) $(if $(CHIP_TESTS),-tests $(CHIP_TESTS))'
 
 pinout-pdf: docs/two_fpga_pinout.pdf

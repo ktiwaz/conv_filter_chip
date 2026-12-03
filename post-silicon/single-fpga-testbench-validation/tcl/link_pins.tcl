@@ -70,6 +70,11 @@ proc link_constraints {role} {
         if {$is_input} {
             # An unwired or idle link holds the DUT in reset with no valids
             set_property PULLDOWN true $port
+        } elseif {$sig in {chip_kernel_valid chip_normalization_valid chip_pixel_valid}} {
+            # Tester valids can be Hi-Z when low (CONFIG valid_hiz): hold them low
+            set_property PULLDOWN true $port
+            set_property DRIVE 12 $port
+            set_property SLEW FAST $port
         } elseif {$sig eq "chip_clk"} {
             # Slow edges on the forwarded clock: ringing on an unterminated
             # jumper could double-clock the DUT board

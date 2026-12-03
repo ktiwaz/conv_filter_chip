@@ -13,7 +13,10 @@
 //   0x0002_0010  CONFIG    RW  bit0: bypass (capture the raw pixel stream), bit1: DUT test_mode,
 //                              bit2: ext (use the external DUT over the chip_* link pins),
 //                              bit3: HDMI test pattern instead of the image panes,
-//                              bit4: live (run the DUT on every HDMI-in frame)
+//                              bit4: live (run the DUT on every HDMI-in frame),
+//                              bit5: valid_hiz (ext link: kernel/normalization/pixel_valid
+//                              drive only while high, Hi-Z with pull-down otherwise;
+//                              for finding valid lines bridged to each other)
 //   0x0002_0014  NORM      RW  [15:0] normalization value, Q1.15 (reset 0x8000 = 1.0)
 //   0x0002_0018  GAP       RW  [31:16] insert a gap after every N pixels (0 = never),
 //                              [15:0] gap length in cycles
@@ -236,6 +239,7 @@ module fpga_tb_core #(
     assign video_pattern = config_r[3];
     reg [2:0] sw_sync;          // start switch synchronizer (see "Start" below)
     wire live      = config_r[4] || sw_sync[1];
+    wire valid_hiz = config_r[5];
     assign live_on   = live;
     assign st_bypass = bypass;
     assign st_ext    = ext;
@@ -327,7 +331,7 @@ module fpga_tb_core #(
             config_r[0] <= 1'b0;
         end else if (reg_wr) begin
             case (reg_idx)
-                R_CONFIG: config_r <= merge(config_r, m_wdata, m_we) & 32'h1F;
+                R_CONFIG: config_r <= merge(config_r, m_wdata, m_we) & 32'h3F;
                 R_NORM:   norm_r   <= merge(norm_r,   m_wdata, m_we) & 32'hFFFF;
                 R_GAP:    gap_r    <= merge(gap_r,    m_wdata, m_we);
                 R_LINK:   link_r   <= merge(link_r,   m_wdata, m_we) & 32'hFFFF;
@@ -547,6 +551,7 @@ module fpga_tb_core #(
         .clk(clk),
         .aresetn(aresetn),
         .enable(ext),
+        .valid_hiz(valid_hiz),
         .half(link_r[7:0]),
         .sample(link_r[15:8]),
         .ce(seq_ce),

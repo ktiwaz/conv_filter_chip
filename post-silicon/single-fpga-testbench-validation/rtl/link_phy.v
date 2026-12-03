@@ -29,10 +29,16 @@
 //
 // When !enable the link idles (clock low, chip_reset_n low, valids low) and ce
 // is held high so internal mode runs one beat per fabric cycle.
+//
+// valid_hiz: kernel/normalization/pixel_valid drive only while high and are
+// Hi-Z otherwise (the tester pins have pull-downs). A valid bridged to another
+// valid line then pulls it high instead of being held low by its driver, and
+// the DUT reports two valids at once (ERROR, status 3).
 module link_phy (
     input  wire       clk,
     input  wire       aresetn,
     input  wire       enable,
+    input  wire       valid_hiz,
     input  wire [7:0] half,          // H (0 is treated as 1)
     input  wire [7:0] sample,        // S (clamped to 2H-1)
 
@@ -55,9 +61,9 @@ module link_phy (
     // Pins
     (* IOB = "TRUE" *) output reg       chip_clk,
     (* IOB = "TRUE" *) output reg       chip_reset_n,
-    (* IOB = "TRUE" *) output reg       chip_kernel_valid,
-    (* IOB = "TRUE" *) output reg       chip_normalization_valid,
-    (* IOB = "TRUE" *) output reg       chip_pixel_valid,
+    output wire       chip_kernel_valid,
+    output wire       chip_normalization_valid,
+    output wire       chip_pixel_valid,
     (* IOB = "TRUE" *) output reg       chip_test_mode,
     (* IOB = "TRUE" *) output reg [7:0] chip_datain,
     input  wire [7:0] chip_dataout,
@@ -81,23 +87,36 @@ module link_phy (
             p <= p_next;
     end
 
+    // Valids: data and output-enable both in IOB flops (OBUFT)
+    (* IOB = "TRUE" *) reg [2:0] valid_q;   // {pixel, normalization, kernel}
+    (* IOB = "TRUE" *) reg [2:0] valid_t;   // 1 = Hi-Z
+    assign chip_kernel_valid        = valid_t[0] ? 1'bz : valid_q[0];
+    assign chip_normalization_valid = valid_t[1] ? 1'bz : valid_q[1];
+    assign chip_pixel_valid         = valid_t[2] ? 1'bz : valid_q[2];
+
+    wire [2:0] valid_next = {pixel_valid, normalization_valid, kernel_valid};
+
+    always @(posedge clk) begin
+        if (!aresetn || !enable) begin
+            valid_q <= 3'b000;
+            valid_t <= 3'b000;
+        end else if (p_next == h) begin
+            valid_q <= valid_next;
+            valid_t <= valid_hiz ? ~valid_next : 3'b000;
+        end
+    end
+
     // Forwarded clock and DUT inputs
     always @(posedge clk) begin
         if (!aresetn || !enable) begin
             chip_clk                 <= 1'b0;
             chip_reset_n             <= 1'b0;
-            chip_kernel_valid        <= 1'b0;
-            chip_normalization_valid <= 1'b0;
-            chip_pixel_valid         <= 1'b0;
             chip_test_mode           <= 1'b0;
             chip_datain              <= 8'd0;
         end else begin
             chip_clk <= (p_next < h);
             if (p_next == h) begin
                 chip_reset_n             <= dut_reset_n;
-                chip_kernel_valid        <= kernel_valid;
-                chip_normalization_valid <= normalization_valid;
-                chip_pixel_valid         <= pixel_valid;
                 chip_test_mode           <= test_mode;
                 chip_datain              <= datain;
             end
