@@ -27,6 +27,14 @@
 #   make program-pintest  program the tester_serial board
 #   make hw-pintest       Vivado Tcl shell with tcl/pintest_access.tcl (pt_walk, pt_shorts, ...)
 #   make cable-table      printable check table (far-end labels: cable_far_end in tcl/link_pins.tcl)
+#
+# Chip test (tester board programmed with make program, chip on the link, sw[1] down):
+#   make chip-test        every testcase in CHIP_GROUP over the link at 25/CHIP_HALF MHz
+#                         (default 3 = 8.33 MHz), with an fx2 logic analyzer capture per
+#                         run if one is plugged in (CHIP_LA=0 to skip). Optional:
+#                         CHIP_SAMPLE=S (sample phase), CHIP_TESTS=emboss,identity,
+#                         CHIP_LA_MHZ=12 (analyzer rate, if 24 MS/s drops out on a hub)
+#                         Results: build/chip_test/<timestamp>/ (see tcl/chip_test.tcl)
 #   make clean        remove build/ (make distclean also removes ip/)
 #
 # Vivado runs inside the "vivado" distrobox by default. Inside the container
@@ -64,7 +72,14 @@ IOLAB_SRC    := iolab.v iolab_board.v rtl/iolab_core.v rtl/axi4_slave_native.v r
                 tcl/iolab_pins.tcl tcl/build.tcl tcl/common.tcl testbench.xdc
 
 .PHONY: bit-iolab program-iolab iolab-pinout sim-iolab hw-iolab
-.PHONY: bit-pintest program-pintest hw-pintest cable-table
+.PHONY: bit-pintest program-pintest hw-pintest cable-table chip-test
+
+CHIP_HALF  ?= 3
+CHIP_GROUP ?= 5x5
+CHIP_LA    ?= 1
+CHIP_LA_MHZ ?= 24
+CHIP_SAMPLE ?=
+CHIP_TESTS ?=
 
 BIT_PINTEST := $(BUILD)/pintest/pintest.bit
 PINTEST_SRC := pintest.v rtl/pintest_core.v rtl/axi4_slave_native.v \
@@ -154,6 +169,12 @@ hw-pintest:
 
 cable-table:
 	@echo 'source tcl/link_pins.tcl; cable_table' | tclsh
+
+chip-test:
+	$(RUN) 'source $(XILINX_SETTINGS) && mkdir -p $(BUILD) && cd $(BUILD) && \
+		vivado -mode batch -notrace -nojournal -log $(BUILD)/chip_test.log -source $(ROOT)/tcl/chip_test.tcl \
+		-tclargs run -half $(CHIP_HALF) -group $(CHIP_GROUP) -la $(CHIP_LA) -la_mhz $(CHIP_LA_MHZ) \
+		$(if $(CHIP_SAMPLE),-sample $(CHIP_SAMPLE)) $(if $(CHIP_TESTS),-tests $(CHIP_TESTS))'
 
 pinout-pdf: docs/two_fpga_pinout.pdf
 docs/two_fpga_pinout.pdf: tcl/link_pins.tcl scripts/gen_pinout_pdf.py

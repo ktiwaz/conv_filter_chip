@@ -79,6 +79,9 @@ namespace eval jtb {
     # Vivado's working directory (make hw runs from build/).
     variable root [file normalize [file dirname [info script]]/..]
     variable testcases [file normalize $root/../../testcases]
+    # Optional command run right before each testcase's start (tcl/chip_test.tcl
+    # uses it to wait for the logic analyzer to arm)
+    variable pre_start ""
 }
 
 proc jtb::path {p} {
@@ -440,6 +443,7 @@ proc jtb_run_testcase {name {out_path ""}} {
     jtb_set_norm $norm
     jtb_config -bypass 0 -test_mode $tmode   ;# keeps the current -ext setting
     jtb::write_pixels $jtb::IN_BASE [jtb::read_hex8 $dir/input_image.hex]
+    if {$jtb::pre_start ne ""} { uplevel #0 $jtb::pre_start }
     jtb_start
     jtb_wait_done
 
