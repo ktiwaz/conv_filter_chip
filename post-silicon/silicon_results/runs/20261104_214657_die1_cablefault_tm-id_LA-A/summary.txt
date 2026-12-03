@@ -1,0 +1,4 @@
+Chip test Wed Nov 04 21:46:58 PST 2026: link 8.33 MHz (H=3), sample S=0 (0 ns), logic analyzer on
+FAIL test_mode             capture test_mode.sr
+FAIL identity              capture identity.sr
+0 / 2 testcases passed at 8.33 MHz

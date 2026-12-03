@@ -1,0 +1,3 @@
+Chip test Wed Nov 11 13:13:52 PST 2026: link 2.50 MHz (H=10), sample S=0 (0 ns), logic analyzer on (12 MS/s)
+FAIL identity              capture identity.sr
+0 / 1 testcases passed at 2.50 MHz

@@ -1,0 +1,11 @@
+Chip test Wed Nov 11 12:19:02 PST 2026: link 8.33 MHz (H=3), sample S=0 (0 ns), logic analyzer off
+FAIL box_blur            
+FAIL emboss              
+FAIL gaussian_blur       
+FAIL identity            
+FAIL outline             
+FAIL sharpen             
+FAIL sobel_x             
+FAIL sobel_y             
+PASS test_mode           
+1 / 9 testcases passed at 8.33 MHz

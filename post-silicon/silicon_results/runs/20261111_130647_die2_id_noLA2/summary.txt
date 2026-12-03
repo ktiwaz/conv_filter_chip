@@ -1,0 +1,3 @@
+Chip test Wed Nov 11 13:06:47 PST 2026: link 2.50 MHz (H=10), sample S=0 (0 ns), logic analyzer off
+FAIL identity            
+0 / 1 testcases passed at 2.50 MHz

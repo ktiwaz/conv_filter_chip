@@ -1,0 +1,7 @@
+Chip test Fri Nov 20 23:27:16 PST 2026: link 8.33 MHz (H=3), sample S=0 (0 ns), logic analyzer off
+FAIL pat_ramp_r0c0       
+FAIL box_prbs            
+PASS pat_constFF_r4c4    
+FAIL pat_ramp_r0c0       
+FAIL box_prbs            
+1 / 5 testcases passed at 8.33 MHz

@@ -1,0 +1,3 @@
+# Results are data: keep summaries and logs despite the repo-wide ignores
+!*.txt
+!*.log

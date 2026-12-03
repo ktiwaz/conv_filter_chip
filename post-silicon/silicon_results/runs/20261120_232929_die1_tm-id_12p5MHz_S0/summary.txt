@@ -1,0 +1,4 @@
+Chip test Fri Nov 20 23:29:29 PST 2026: link 12.50 MHz (H=2), sample S=0 (0 ns), logic analyzer off
+PASS test_mode           
+FAIL identity            
+1 / 2 testcases passed at 12.50 MHz
